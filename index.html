@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>sparshova v3 — Voice Assistive Vision</title>
+  <title>Sparshova v3 — Voice Assistive Vision</title>
   <!-- Free client-side fallback object detection (works even without API key) -->
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js" defer></script>
@@ -35,9 +35,15 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       z-index: 10;
     }
     header h1 { font-size: 1.15rem; color: var(--accent); letter-spacing: 0.5px; }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
     .badge {
       font-size: 0.78rem;
       padding: 4px 10px;
@@ -46,6 +52,14 @@
       border: 1px solid var(--accent);
       color: var(--accent);
       font-weight: 700;
+    }
+    #reset-key-btn {
+      padding: 5px 10px;
+      font-size: 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--muted);
+      background: #1a1a1a;
+      color: var(--text);
     }
     #camera-wrap {
       position: relative;
@@ -146,7 +160,7 @@
 
   <!-- First-Time Setup Modal (Saves Key Locally on Device Only) -->
   <div id="setup-modal" role="dialog" aria-labelledby="setup-title">
-    <h2 id="setup-title">DrishtiVoice Setup</h2>
+    <h2 id="setup-title">Sparshova v3 Setup</h2>
     <p>Paste your free <strong>Google AI Studio (Gemini) API Key</strong> for accurate reading, translation, and obstacle guidance. Your key stays only on this phone.</p>
     <input id="api-key-input" type="password" placeholder="AIzaSy..." aria-label="Enter Gemini API Key" />
     <div class="row-btns">
@@ -156,8 +170,11 @@
   </div>
 
   <header>
-    <h1>DRISHTIVOICE</h1>
-    <span id="mic-badge" class="badge">TAP TO START</span>
+    <h1>SPARSHOVA V3</h1>
+    <div class="header-right">
+      <button id="reset-key-btn" type="button">Key</button>
+      <span id="mic-badge" class="badge">TAP TO START</span>
+    </div>
   </header>
 
   <main id="camera-wrap">
@@ -273,13 +290,10 @@
         handleVoiceCommand(transcript.toLowerCase());
       };
 
-      recognition.onerror = (e) => {
+      recognition.onerror = () => {
         micBadge.textContent = "TAP TO SPEAK";
         micBadge.style.borderColor = "#ffd600";
         micBadge.style.color = "#ffd600";
-        if (e.error === "no-speech" && started && !isSpeaking && !walkingMode) {
-          // Stay calm; user can tap anytime
-        }
       };
 
       recognition.onend = () => {
@@ -328,12 +342,12 @@
       return canvas.toDataURL("image/jpeg", 0.75).split(",")[1];
     }
 
-    // --- GEMINI VISION CALL (FREE TIER) ---
+    // --- GEMINI VISION CALL (FREE TIER: gemini-3.5-flash-lite) ---
     async function askGemini(promptText, maxWidth = 800) {
       const base64Img = captureFrameBase64(maxWidth);
       if (!base64Img) return "Camera is still warming up. Try again.";
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
       const body = {
         contents: [{
           parts: [
@@ -391,7 +405,7 @@
 
       try {
         if (!apiKey) {
-          speak("Offline mode cannot read text. Tap the top right or reload to add your free Gemini API key.");
+          speak("Offline mode cannot read text. Tap Key at the top to add your free Gemini API key.");
         } else {
           const result = await askGemini(
             "You are assisting a blind user. Read all visible text in this image clearly and naturally. If no text is visible, say 'No readable text found' and briefly state what the camera is pointing at. Do not use markdown or bullet symbols.",
@@ -500,7 +514,7 @@
           speak(alertMsg, false);
         }
       } catch (e) {
-        // Silent retry on next tick so user isn't spammed with network errors
+        // Silent retry on next tick
       } finally {
         isBusy = false;
       }
@@ -539,9 +553,8 @@
         if (!apiKey && window.cocoSsd) {
           cocoSsd.load().then(m => { localModel = m; });
         }
-        speak("DrishtiVoice ready. Say Read, Translate, Describe, or Walk.");
+        speak("Sparshova v3 ready. Say Read, Translate, Describe, or Walk.");
       } else {
-        // Tap anywhere interrupts speech & listens immediately
         if (walkingMode) {
           setWalkingMode(false);
           speak("Walking paused. What would you like to do?");
@@ -556,6 +569,14 @@
     tapSurface.addEventListener("click", bootstrapApp);
     tapSurface.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") bootstrapApp();
+    });
+
+    document.getElementById("reset-key-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      setWalkingMode(false);
+      window.speechSynthesis.cancel();
+      apiKeyInput.value = apiKey;
+      setupModal.classList.remove("hidden");
     });
 
     document.getElementById("btn-read").addEventListener("click", (e) => { e.stopPropagation(); if (!started) initCamera().then(() => { started = true; runReadMode(); }); else runReadMode(); });
