@@ -3,606 +3,933 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Sparshova v3 — Voice Assistive Vision</title>
-  <!-- Free client-side fallback object detection (works even without API key) -->
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js" defer></script>
+  <title>Sparshova — Voice-Assisted Vision & Walk Guide</title>
   <style>
     :root {
       --bg: #000000;
-      --surface: #121212;
-      --accent: #ffd600;
+      --surface: #111111;
+      --surface-2: #1c1c1e;
+      --accent: #ffd60a;
+      --accent-dark: #000000;
+      --danger: #ff453a;
+      --success: #32d74b;
       --text: #ffffff;
-      --muted: #bdbdbd;
-      --danger: #ff5252;
-      --ok: #00e676;
+      --muted: #d1d1d6;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
+      margin: 0 auto;
       background: var(--bg);
       color: var(--text);
-      font-family: system-ui, -apple-system, sans-serif;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.4;
+      padding: 12px;
+      max-width: 680px;
     }
+
     header {
-      padding: 12px 16px;
-      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
       border-bottom: 2px solid var(--accent);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      z-index: 10;
     }
-    header h1 { font-size: 1.15rem; color: var(--accent); letter-spacing: 0.5px; }
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .badge {
-      font-size: 0.78rem;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #222;
-      border: 1px solid var(--accent);
+
+    h1 {
+      margin: 0;
+      font-size: 1.55rem;
       color: var(--accent);
-      font-weight: 700;
+      letter-spacing: 0.4px;
     }
-    #reset-key-btn {
-      padding: 5px 10px;
-      font-size: 0.75rem;
-      border-radius: 8px;
-      border: 1px solid var(--muted);
-      background: #1a1a1a;
-      color: var(--text);
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin: 2px 0 0;
     }
-    #camera-wrap {
-      position: relative;
-      flex: 1;
-      background: #080808;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-    video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    #tap-surface {
-      position: absolute;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.45);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 18px;
-      cursor: pointer;
-    }
-    #status-card {
-      background: rgba(0, 0, 0, 0.85);
+
+    .status-pill {
+      background: var(--surface-2);
       border: 2px solid var(--accent);
-      border-radius: 14px;
-      padding: 16px;
-    }
-    #mode-label {
-      font-size: 0.85rem;
-      text-transform: uppercase;
       color: var(--accent);
       font-weight: 800;
-      margin-bottom: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      white-space: nowrap;
     }
-    #output-text {
-      font-size: 1.15rem;
-      line-height: 1.45;
-      font-weight: 600;
+
+    .status-pill.live {
+      background: var(--success);
+      border-color: var(--success);
+      color: #000000;
     }
-    #heard-text {
-      margin-top: 8px;
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
-    #quick-controls {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      padding: 12px;
+
+    .api-bar {
+      margin-top: 12px;
       background: var(--surface);
-      border-top: 1px solid #333;
-      z-index: 10;
-    }
-    button {
-      background: #1e1e1e;
-      color: var(--text);
       border: 2px solid var(--accent);
-      border-radius: 12px;
-      padding: 14px 10px;
-      font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    button:active { background: var(--accent); color: #000; }
-    button.active-mode { background: var(--ok); color: #000; border-color: var(--ok); }
-    #setup-modal {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.95);
-      z-index: 50;
+      border-radius: 14px;
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
+      gap: 8px;
+    }
+
+    .api-bar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .api-input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .api-input-row input {
+      flex: 1;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+
+    .api-input-row button {
+      padding: 10px 14px;
+      font-size: 0.95rem;
+    }
+
+    .camera-card {
+      position: relative;
+      margin-top: 12px;
+      background: #0a0a0a;
+      border: 3px solid var(--accent);
+      border-radius: 16px;
+      overflow: hidden;
+      min-height: 220px;
+      display: flex;
+      align-items: center;
       justify-content: center;
-      padding: 24px;
-      gap: 14px;
     }
-    #setup-modal.hidden { display: none; }
-    #setup-modal h2 { color: var(--accent); font-size: 1.3rem; }
-    #setup-modal p { font-size: 0.95rem; color: var(--muted); line-height: 1.4; }
-    #api-key-input {
+
+    video, #fallbackPreview {
       width: 100%;
-      padding: 14px;
-      font-size: 1rem;
-      border-radius: 10px;
-      border: 2px solid var(--accent);
-      background: #111;
-      color: #fff;
+      max-height: 280px;
+      object-fit: cover;
+      display: block;
+      background: #000000;
     }
-    .row-btns { display: flex; gap: 10px; }
-    .row-btns button { flex: 1; }
+
+    #fallbackPreview {
+      display: none;
+    }
+
+    .cam-overlay-msg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.84);
+      gap: 10px;
+    }
+
+    .cam-overlay-msg.hidden {
+      display: none;
+    }
+
+    .output-box {
+      margin-top: 12px;
+      background: var(--surface);
+      border: 3px solid var(--text);
+      border-radius: 16px;
+      padding: 14px;
+      min-height: 94px;
+    }
+
+    .output-box.hazard {
+      border-color: var(--danger);
+      background: #240807;
+    }
+
+    .output-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--accent);
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    #spokenText {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .primary-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    button, select, input[type="text"], input[type="password"] {
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 800;
+      border-radius: 14px;
+      border: 3px solid var(--accent);
+      padding: 15px 12px;
+      cursor: pointer;
+    }
+
+    input[type="text"], input[type="password"] {
+      cursor: text;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .btn-primary.active-walk {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .btn-voice {
+      background: #14284b;
+      border-color: #64d2ff;
+      color: #ffffff;
+    }
+
+    .btn-voice.listening {
+      background: var(--success);
+      border-color: var(--success);
+      color: #000000;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .modes-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .mode-btn {
+      background: var(--surface);
+      color: var(--text);
+      text-align: left;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mode-btn.selected {
+      background: var(--accent);
+      color: #000000;
+    }
+
+    .mode-title {
+      font-size: 1.12rem;
+      font-weight: 900;
+    }
+
+    .mode-desc {
+      font-size: 0.85rem;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+
+    .settings-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    select {
+      background: var(--surface);
+      color: var(--text);
+      padding: 12px;
+      width: 100%;
+    }
+
+    .ask-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .ask-row input {
+      flex: 1;
+    }
+
+    .utility-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .utility-row button {
+      padding: 12px 8px;
+      font-size: 0.95rem;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+    }
   </style>
 </head>
 <body>
-
-  <!-- First-Time Setup Modal (Saves Key Locally on Device Only) -->
-  <div id="setup-modal" role="dialog" aria-labelledby="setup-title">
-    <h2 id="setup-title">Sparshova v3 Setup</h2>
-    <p>Paste your free <strong>Google AI Studio (Gemini) API Key</strong> for accurate reading, translation, and obstacle guidance. Your key stays only on this phone.</p>
-    <input id="api-key-input" type="password" placeholder="AIzaSy..." aria-label="Enter Gemini API Key" />
-    <div class="row-btns">
-      <button id="save-key-btn" style="background: var(--accent); color: #000;">Save & Start</button>
-      <button id="offline-btn">Skip (Offline Mode)</button>
-    </div>
-  </div>
-
   <header>
-    <h1>SPARSHOVA V3</h1>
-    <div class="header-right">
-      <button id="reset-key-btn" type="button">Key</button>
-      <span id="mic-badge" class="badge">TAP TO START</span>
+    <div>
+      <h1>Sparshova</h1>
+      <p class="subtitle">Voice-Assisted Vision &amp; Walk Guide</p>
     </div>
+    <div id="statusBadge" class="status-pill" aria-live="polite">Ready</div>
   </header>
 
-  <main id="camera-wrap">
-    <video id="video" autoplay playsinline muted></video>
-    <canvas id="canvas" style="display:none;"></canvas>
-
-    <!-- Full-screen accessible tap target -->
-    <div id="tap-surface" role="button" tabindex="0" aria-label="Tap anywhere to interrupt speech and speak a voice command">
-      <div id="status-card" aria-live="polite">
-        <div id="mode-label">Ready</div>
-        <div id="output-text">Tap anywhere on the screen to activate camera and voice commands.</div>
-        <div id="heard-text">Commands: "Read", "Translate to Hindi", "Describe", "Walk", "Stop"</div>
+  <main>
+    <section id="apiSection" class="api-bar" aria-label="Gemini API Key Setup">
+      <div class="api-bar-header">
+        <span id="apiStatusText">Step 1: Paste Free Google AI Studio API Key</span>
+        <button type="button" id="toggleKeyBtn" class="btn-secondary" style="padding:4px 10px; font-size:0.8rem; display:none;">Change Key</button>
       </div>
-    </div>
+      <div id="apiInputRow" class="api-input-row">
+        <input type="password" id="apiKeyInput" placeholder="AIzaSy..." aria-label="Paste Gemini API Key" />
+        <button type="button" id="saveKeyBtn" class="btn-primary">Save Key</button>
+      </div>
+    </section>
+
+    <section class="camera-card" aria-label="Camera viewfinder">
+      <video id="video" autoplay playsinline muted></video>
+      <img id="fallbackPreview" alt="Captured frame preview" />
+      <div id="camOverlay" class="cam-overlay-msg">
+        <p id="camMsg" style="margin:0; font-weight:700;">Tap Start Auto-Walk or Scan Now to activate camera and voice guidance.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+          <button type="button" class="btn-primary" id="enableCamBtn">Enable Camera</button>
+          <label for="fileInput" class="btn-secondary" style="padding:14px; border:3px solid var(--accent); border-radius:14px; cursor:pointer; color:#fff;">
+            Upload / Take Photo
+          </label>
+          <input id="fileInput" type="file" accept="image/*" capture="environment" class="sr-only" />
+        </div>
+      </div>
+    </section>
+
+    <section id="outputBox" class="output-box" aria-live="assertive" aria-atomic="true">
+      <div class="output-label" id="modeLabel">Voice Output</div>
+      <p id="spokenText">Welcome to Sparshova. Save your free Gemini API key once above, then tap Start Auto-Walk or Voice Command.</p>
+    </section>
+
+    <section class="primary-controls" aria-label="Main actions">
+      <button type="button" id="autoWalkBtn" class="btn-primary" aria-pressed="false">
+        Start Auto-Walk
+      </button>
+      <button type="button" id="voiceCmdBtn" class="btn-voice" aria-pressed="false">
+        Voice Command
+      </button>
+    </section>
+
+    <section class="modes-grid" aria-label="Scan modes">
+      <button type="button" class="mode-btn selected" data-mode="walk">
+        <span class="mode-title">Walk &amp; Obstacles</span>
+        <span class="mode-desc">Hazards, steps, directions</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="read">
+        <span class="mode-title">Read Text</span>
+        <span class="mode-desc">Signs, labels, handwriting</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="describe">
+        <span class="mode-title">Identify Objects</span>
+        <span class="mode-desc">Items &amp; room layout</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="translate">
+        <span class="mode-title">Translate Text</span>
+        <span class="mode-desc">Reads in chosen language</span>
+      </button>
+    </section>
+
+    <section class="settings-row" aria-label="Language and speed">
+      <div class="field-group">
+        <label for="langSelect">Output Language</label>
+        <select id="langSelect">
+          <option value="English" data-bcp="en-US">English</option>
+          <option value="Hindi" data-bcp="hi-IN">Hindi (हिन्दी)</option>
+          <option value="Telugu" data-bcp="te-IN">Telugu (తెలుగు)</option>
+          <option value="Tamil" data-bcp="ta-IN">Tamil (தமிழ்)</option>
+          <option value="Kannada" data-bcp="kn-IN">Kannada (ಕನ್ನಡ)</option>
+          <option value="Marathi" data-bcp="mr-IN">Marathi (मराठी)</option>
+          <option value="Bengali" data-bcp="bn-IN">Bengali (বাংলা)</option>
+          <option value="Spanish" data-bcp="es-ES">Spanish (Español)</option>
+          <option value="French" data-bcp="fr-FR">French (Français)</option>
+          <option value="Arabic" data-bcp="ar-SA">Arabic (العربية)</option>
+          <option value="German" data-bcp="de-DE">German (Deutsch)</option>
+          <option value="Japanese" data-bcp="ja-JP">Japanese (日本語)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label for="speedSelect">Speech Speed</label>
+        <select id="speedSelect">
+          <option value="0.85">Slow (0.85x)</option>
+          <option value="1.0" selected>Normal (1.0x)</option>
+          <option value="1.25">Fast (1.25x)</option>
+          <option value="1.5">Very Fast (1.5x)</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="ask-row" aria-label="Ask a question about camera view">
+      <input type="text" id="questionInput" placeholder="Ask anything about what's ahead..." aria-label="Ask anything about what is ahead" />
+      <button type="button" id="scanNowBtn" class="btn-primary">Scan Now</button>
+    </section>
+
+    <section class="utility-row" aria-label="Audio and camera utilities">
+      <button type="button" id="repeatBtn" class="btn-secondary">Repeat</button>
+      <button type="button" id="stopSpeechBtn" class="btn-secondary">Mute Voice</button>
+      <button type="button" id="switchCamBtn" class="btn-secondary">Flip Cam</button>
+    </section>
   </main>
 
-  <!-- Large High-Contrast Fallback Buttons for Noisy Streets or TalkBack/VoiceOver -->
-  <nav id="quick-controls" aria-label="Voice Mode Shortcuts">
-    <button id="btn-read" type="button">Read Text</button>
-    <button id="btn-translate" type="button">Translate</button>
-    <button id="btn-describe" type="button">Identify Ahead</button>
-    <button id="btn-walk" type="button">Walk Mode: OFF</button>
-  </nav>
+  <canvas id="captureCanvas" class="sr-only"></canvas>
 
   <script>
-    // --- STATE ---
-    let apiKey = localStorage.getItem("gemini_api_key") || "";
-    let started = false;
-    let isSpeaking = false;
-    let isBusy = false;
-    let walkingMode = false;
-    let walkTimer = null;
-    let lastSpoken = "";
-    let lastWalkAlert = "";
-    let targetLanguage = "English";
-    let localModel = null;
+    const EMBEDDED_PUBLIC_KEY = "";
 
-    // --- DOM ---
-    const setupModal = document.getElementById("setup-modal");
-    const apiKeyInput = document.getElementById("api-key-input");
+    const MODELS_TO_TRY = [
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash",
+      "gemini-4-hydrogen"
+    ];
+
     const video = document.getElementById("video");
-    const canvas = document.getElementById("canvas");
-    const ctx = canvas.getContext("2d");
-    const tapSurface = document.getElementById("tap-surface");
-    const modeLabel = document.getElementById("mode-label");
-    const outputText = document.getElementById("output-text");
-    const heardText = document.getElementById("heard-text");
-    const micBadge = document.getElementById("mic-badge");
-    const btnWalk = document.getElementById("btn-walk");
+    const fallbackPreview = document.getElementById("fallbackPreview");
+    const camOverlay = document.getElementById("camOverlay");
+    const camMsg = document.getElementById("camMsg");
+    const statusBadge = document.getElementById("statusBadge");
+    const spokenText = document.getElementById("spokenText");
+    const outputBox = document.getElementById("outputBox");
+    const modeLabel = document.getElementById("modeLabel");
+    const autoWalkBtn = document.getElementById("autoWalkBtn");
+    const voiceCmdBtn = document.getElementById("voiceCmdBtn");
+    const langSelect = document.getElementById("langSelect");
+    const speedSelect = document.getElementById("speedSelect");
+    const questionInput = document.getElementById("questionInput");
+    const canvas = document.getElementById("captureCanvas");
 
-    if (apiKey) setupModal.classList.add("hidden");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const saveKeyBtn = document.getElementById("saveKeyBtn");
+    const toggleKeyBtn = document.getElementById("toggleKeyBtn");
+    const apiInputRow = document.getElementById("apiInputRow");
+    const apiStatusText = document.getElementById("apiStatusText");
 
-    // --- AUDIO EARCONS (Web Audio API) ---
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    function beep(freq = 600, duration = 0.08, type = "sine") {
+    let stream = null;
+    let facingMode = "environment";
+    let currentMode = "walk";
+    let autoWalkActive = false;
+    let autoWalkTimer = null;
+    let isScanning = false;
+    let lastSpoken = "";
+    let uploadedBase64 = null;
+    let audioCtx = null;
+    let lastThumb = null;
+
+    function getApiKey() {
+      const urlKey = new URLSearchParams(window.location.search).get("key");
+      if (urlKey && urlKey.startsWith("AIza")) {
+        localStorage.setItem("sparshova_gemini_key", urlKey.trim());
+      }
+      return (
+        localStorage.getItem("sparshova_gemini_key") ||
+        EMBEDDED_PUBLIC_KEY ||
+        ""
+      ).trim();
+    }
+
+    function refreshApiUI() {
+      const key = getApiKey();
+      if (key) {
+        apiStatusText.textContent = "API Key Ready (" + key.slice(0, 6) + "..." + key.slice(-4) + ")";
+        apiInputRow.style.display = "none";
+        toggleKeyBtn.style.display = "inline-block";
+      } else {
+        apiStatusText.textContent = "Step 1: Paste Free Google AI Studio API Key";
+        apiInputRow.style.display = "flex";
+        toggleKeyBtn.style.display = "none";
+      }
+    }
+
+    saveKeyBtn.addEventListener("click", () => {
+      const val = apiKeyInput.value.trim();
+      if (!val) {
+        speak("Please paste a valid Gemini API key first.");
+        return;
+      }
+      localStorage.setItem("sparshova_gemini_key", val);
+      apiKeyInput.value = "";
+      refreshApiUI();
+      speak("API key saved. Tap Start Auto-Walk or Scan Now to begin.");
+    });
+
+    toggleKeyBtn.addEventListener("click", () => {
+      const isHidden = apiInputRow.style.display === "none";
+      apiInputRow.style.display = isHidden ? "flex" : "none";
+    });
+
+    refreshApiUI();
+
+    function playTone(freq = 520, duration = 0.09, type = "sine") {
       try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === "suspended") audioCtx.resume();
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = type;
         osc.frequency.value = freq;
-        gain.gain.value = 0.12;
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start();
         osc.stop(audioCtx.currentTime + duration);
-      } catch (e) {}
+      } catch (_) {}
     }
 
-    function vibrate(pattern) {
-      if (navigator.vibrate) navigator.vibrate(pattern);
+    function playHazardAlert() {
+      playTone(880, 0.12, "square");
+      setTimeout(() => playTone(660, 0.14, "square"), 140);
+      if (navigator.vibrate) navigator.vibrate([180, 80, 180]);
     }
 
-    // --- SPEECH SYNTHESIS (TTS) ---
-    function speak(text, listenAfter = true) {
-      stopListening();
-      window.speechSynthesis.cancel();
-      isSpeaking = true;
+    function speak(text, force = true, rateOverride = null) {
+      if (!text) return;
       lastSpoken = text;
-      outputText.textContent = text;
+      spokenText.textContent = text;
+
+      if (!("speechSynthesis" in window)) return;
+      if (force) window.speechSynthesis.cancel();
 
       const utter = new SpeechSynthesisUtterance(text);
-      utter.rate = 1.05;
-      utter.onend = () => {
-        isSpeaking = false;
-        if (listenAfter && !walkingMode) startListening();
-      };
-      utter.onerror = () => {
-        isSpeaking = false;
-      };
+      const selectedOpt = langSelect.options[langSelect.selectedIndex];
+      utter.lang = selectedOpt?.dataset?.bcp || "en-US";
+      utter.rate = rateOverride || parseFloat(speedSelect.value) || 1.0;
       window.speechSynthesis.speak(utter);
     }
 
-    // --- SPEECH RECOGNITION (STT) ---
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const recognition = SpeechRec ? new SpeechRec() : null;
-
-    if (recognition) {
-      recognition.lang = "en-US";
-      recognition.interimResults = false;
-      recognition.continuous = false;
-
-      recognition.onstart = () => {
-        micBadge.textContent = "LISTENING...";
-        micBadge.style.borderColor = "#00e676";
-        micBadge.style.color = "#00e676";
-        beep(680, 0.07);
-      };
-
-      recognition.onresult = (e) => {
-        const transcript = e.results[0][0].transcript.trim();
-        heardText.textContent = `Heard: "${transcript}"`;
-        handleVoiceCommand(transcript.toLowerCase());
-      };
-
-      recognition.onerror = () => {
-        micBadge.textContent = "TAP TO SPEAK";
-        micBadge.style.borderColor = "#ffd600";
-        micBadge.style.color = "#ffd600";
-      };
-
-      recognition.onend = () => {
-        micBadge.textContent = walkingMode ? "WALKING" : "TAP TO SPEAK";
-        micBadge.style.borderColor = "#ffd600";
-        micBadge.style.color = "#ffd600";
-      };
-    }
-
-    function startListening() {
-      if (!recognition || isSpeaking) return;
+    async function startCamera() {
       try {
-        recognition.start();
-      } catch (e) {}
-    }
+        if (stream) {
+          stream.getTracks().forEach(t => t.stop());
+        }
+        uploadedBase64 = null;
+        fallbackPreview.style.display = "none";
+        video.style.display = "block";
 
-    function stopListening() {
-      if (!recognition) return;
-      try {
-        recognition.abort();
-      } catch (e) {}
-    }
-
-    // --- CAMERA SETUP ---
-    async function initCamera() {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          }
         });
+
         video.srcObject = stream;
         await video.play();
+        camOverlay.classList.add("hidden");
+        statusBadge.textContent = autoWalkActive ? "Auto-Walk ON" : "Camera Live";
+        statusBadge.classList.add("live");
         return true;
       } catch (err) {
-        speak("Camera access denied. Please allow camera permission in your browser settings.", false);
+        camOverlay.classList.remove("hidden");
+        camMsg.textContent = "Camera blocked or unavailable. Tap Upload / Take Photo below to scan.";
+        statusBadge.textContent = "Photo Mode";
+        statusBadge.classList.remove("live");
         return false;
       }
     }
 
-    function captureFrameBase64(maxWidth = 800) {
-      if (!video.videoWidth) return null;
-      const scale = Math.min(1, maxWidth / video.videoWidth);
-      canvas.width = Math.round(video.videoWidth * scale);
-      canvas.height = Math.round(video.videoHeight * scale);
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      return canvas.toDataURL("image/jpeg", 0.75).split(",")[1];
+    function detectSuddenChange() {
+      if (!video || video.readyState < 2 || !video.videoWidth) return false;
+      const tiny = document.createElement("canvas");
+      tiny.width = 32;
+      tiny.height = 32;
+      const tctx = tiny.getContext("2d", { willReadFrequently: true });
+      tctx.drawImage(video, 0, 0, 32, 32);
+      const pixels = tctx.getImageData(0, 0, 32, 32).data;
+
+      let diff = 0;
+      if (lastThumb) {
+        for (let i = 0; i < pixels.length; i += 4) {
+          diff += Math.abs(pixels[i] - lastThumb[i]);
+        }
+      }
+      lastThumb = pixels;
+      return diff > 48000;
     }
 
-    // --- GEMINI VISION CALL (FREE TIER: gemini-3.5-flash-lite) ---
-    async function askGemini(promptText, maxWidth = 800) {
-      const base64Img = captureFrameBase64(maxWidth);
-      if (!base64Img) return "Camera is still warming up. Try again.";
+    function grabFrameBase64(fastMode = false) {
+      if (uploadedBase64) return uploadedBase64;
+      if (!video || video.readyState < 2 || !video.videoWidth) return null;
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const body = {
-        contents: [{
-          parts: [
-            { text: promptText },
-            { inline_data: { mime_type: "image/jpeg", data: base64Img } }
-          ]
-        }],
+      const maxW = fastMode ? 384 : 768;
+      const quality = fastMode ? 0.55 : 0.78;
+      const scale = Math.min(1, maxW / video.videoWidth);
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", quality).split(",")[1];
+    }
+
+    function buildPrompt(mode, language, question) {
+      const prompts = {
+        walk: `You are a real-time navigation guide for a blind person walking. Respond in ${language}.
+Look at the camera image and give a crisp, spoken-ready alert in 1 to 2 short sentences (under 25 words).
+1. First state immediate hazards, obstacles, stairs, curbs, vehicles, wet floors, or low branches using clock-face directions (10 o'clock = left, 12 o'clock = straight ahead, 2 o'clock = right) and approximate steps away.
+2. If the path is clear, say "Path clear ahead" and briefly name the main surroundings or doorway.
+3. Also mention any critical warning signs (like "Danger", "Wet Floor", "Exit") if visible.
+Do not use markdown, asterisks, or bullet points.`,
+
+        read: `You are an assistive text reader for a blind person.
+Read all visible printed or handwritten text in the image accurately and naturally in its original language (or explain in ${language} if no text is found).
+Keep the reading order logical (top to bottom, left to right). If there is no readable text, say "No text visible in frame."
+Do not use markdown, asterisks, or bullet points.`,
+
+        translate: `You are an assistive translator for a blind person.
+Extract all visible text from the image and translate it naturally into ${language}.
+Speak only the translated text clearly. If no text is visible, say in ${language} that no text was found.
+Do not use markdown, asterisks, or bullet points.`,
+
+        describe: `You are describing the scene to a blind person in ${language}.
+In 2 to 3 clear, concise sentences, identify the main objects, people, furniture, doors, or items in front of them, using clock-face positions (left, straight ahead, right) and approximate distance.
+Do not use markdown, asterisks, or bullet points.`,
+
+        ask: `You are a helpful visual assistant for a blind person. Answer their question in ${language} in 1 to 3 clear, spoken-ready sentences based strictly on the image.
+User question: "${question || "What is in front of me?"}"
+Do not use markdown, asterisks, or bullet points.`
+      };
+      return prompts[mode] || prompts.walk;
+    }
+
+    async function callGeminiVision(apiKey, imageBase64, mode, language, question) {
+      const payload = {
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { text: buildPrompt(mode, language, question) },
+              {
+                inlineData: {
+                  mimeType: "image/jpeg",
+                  data: imageBase64
+                }
+              }
+            ]
+          }
+        ],
         generationConfig: {
-          temperature: 0.2,
-          maxOutputTokens: 220
+          temperature: 0.15,
+          maxOutputTokens: mode === "walk" ? 65 : 220
         }
       };
 
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
+      let lastError = "Unable to connect to Gemini API.";
+
+      for (const model of MODELS_TO_TRY) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+
+        if (res.ok && data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+          return data.candidates[0].content.parts[0].text.trim();
+        }
+
+        lastError = data?.error?.message || `Model ${model} returned status ${res.status}`;
+        if (![400, 404, 429, 503].includes(res.status)) {
+          break;
+        }
+      }
+
+      throw new Error(lastError);
+    }
+
+    function scheduleNextWalkScan(delayMs = 600) {
+      clearTimeout(autoWalkTimer);
+      if (!autoWalkActive) return;
+      autoWalkTimer = setTimeout(async () => {
+        if (!autoWalkActive) return;
+        if (window.speechSynthesis.speaking) {
+          scheduleNextWalkScan(250);
+          return;
+        }
+        await runScan("walk");
+        scheduleNextWalkScan(600);
+      }, delayMs);
+    }
+
+    async function runScan(overrideMode = null, overrideQuestion = "") {
+      if (isScanning) return;
+      const activeMode = overrideMode || currentMode;
+      const apiKey = getApiKey();
+
+      if (!apiKey) {
+        apiInputRow.style.display = "flex";
+        speak("Please paste your free Google AI Studio API key at the top first.");
+        return;
+      }
+
+      if (!stream && !uploadedBase64) {
+        const ok = await startCamera();
+        if (!ok && !uploadedBase64) {
+          speak("Please allow camera access or tap Upload Photo to scan.");
+          return;
+        }
+        await new Promise(r => setTimeout(r, 250));
+      }
+
+      if (activeMode === "walk" && detectSuddenChange() && navigator.vibrate) {
+        navigator.vibrate(90);
+      }
+
+      const imageBase64 = grabFrameBase64(activeMode === "walk");
+      if (!imageBase64) return;
+
+      isScanning = true;
+      statusBadge.textContent = autoWalkActive ? "Fast-Walk..." : "Scanning...";
+      if (!autoWalkActive) playTone(540, 0.07);
+
+      try {
+        const resultText = await callGeminiVision(
+          apiKey,
+          imageBase64,
+          activeMode,
+          langSelect.value,
+          overrideQuestion || questionInput.value.trim()
+        );
+
+        const isDanger = /\b(danger|stop|stairs|step|curb|vehicle|car|bike|hole|wet|caution|warning|wall|obstacle|blocked)\b/i.test(resultText);
+
+        modeLabel.textContent = `${activeMode.toUpperCase()} • ${langSelect.value}`;
+        if (isDanger) {
+          outputBox.classList.add("hazard");
+          playHazardAlert();
+        } else {
+          outputBox.classList.remove("hazard");
+          if (!autoWalkActive) playTone(720, 0.08);
+        }
+
+        const walkRate = activeMode === "walk" ? Math.max(parseFloat(speedSelect.value) || 1.0, 1.2) : null;
+        const normalized = resultText.toLowerCase();
+        const prevNormalized = lastSpoken.toLowerCase();
+        if (!autoWalkActive || isDanger || normalized !== prevNormalized) {
+          speak(resultText, true, walkRate);
+        } else {
+          spokenText.textContent = resultText;
+        }
+      } catch (err) {
+        outputBox.classList.add("hazard");
+        const msg = `Error: ${err.message}`;
+        spokenText.textContent = msg;
+        if (!autoWalkActive) speak(msg, true);
+      } finally {
+        isScanning = false;
+        statusBadge.textContent = autoWalkActive ? "Auto-Walk ON" : "Camera Live";
+      }
+    }
+
+    function toggleAutoWalk(forceState = null) {
+      autoWalkActive = forceState !== null ? forceState : !autoWalkActive;
+
+      if (autoWalkActive) {
+        currentMode = "walk";
+        updateModeButtons();
+        autoWalkBtn.textContent = "Stop Auto-Walk";
+        autoWalkBtn.classList.add("active-walk");
+        autoWalkBtn.setAttribute("aria-pressed", "true");
+        speak("Fast auto walk started.", true, 1.2);
+        scheduleNextWalkScan(300);
+      } else {
+        clearTimeout(autoWalkTimer);
+        autoWalkTimer = null;
+        autoWalkBtn.textContent = "Start Auto-Walk";
+        autoWalkBtn.classList.remove("active-walk");
+        autoWalkBtn.setAttribute("aria-pressed", "false");
+        statusBadge.textContent = stream ? "Camera Live" : "Ready";
+        speak("Auto walk stopped.", true);
+      }
+    }
+
+    function updateModeButtons() {
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        btn.classList.toggle("selected", btn.dataset.mode === currentMode);
       });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData?.error?.message || `API Error ${res.status}`);
-      }
-
-      const data = await res.json();
-      return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "Nothing clear detected.";
     }
 
-    // --- LOCAL OFFLINE FALLBACK (COCO-SSD) ---
-    async function runOfflineDetect() {
-      if (!localModel && window.cocoSsd) {
-        localModel = await cocoSsd.load();
-      }
-      if (!localModel) return "Offline model still loading. Try again in a moment.";
-      const predictions = await localModel.detect(video);
-      if (!predictions.length) return "Path looks clear ahead.";
-      const top = predictions.slice(0, 3).map(p => {
-        const centerX = p.bbox[0] + p.bbox[2] / 2;
-        const pos = centerX < video.videoWidth * 0.35 ? "on your left"
-                  : centerX > video.videoWidth * 0.65 ? "on your right"
-                  : "straight ahead";
-        return `${p.class} ${pos}`;
-      });
-      return top.join(", ") + ".";
-    }
-
-    // --- MODES ---
-    async function runReadMode() {
-      setWalkingMode(false);
-      if (isBusy) return;
-      isBusy = true;
-      modeLabel.textContent = "Reading Text";
-      outputText.textContent = "Scanning text...";
-      beep(440, 0.06);
-
-      try {
-        if (!apiKey) {
-          speak("Offline mode cannot read text. Tap Key at the top to add your free Gemini API key.");
-        } else {
-          const result = await askGemini(
-            "You are assisting a blind user. Read all visible text in this image clearly and naturally. If no text is visible, say 'No readable text found' and briefly state what the camera is pointing at. Do not use markdown or bullet symbols.",
-            1024
-          );
-          speak(result);
-        }
-      } catch (e) {
-        speak("Could not read text. " + e.message);
-      } finally {
-        isBusy = false;
-      }
-    }
-
-    async function runTranslateMode(lang = targetLanguage) {
-      setWalkingMode(false);
-      if (isBusy) return;
-      isBusy = true;
-      targetLanguage = lang;
-      modeLabel.textContent = `Translate -> ${lang}`;
-      outputText.textContent = `Translating to ${lang}...`;
-      beep(480, 0.06);
-
-      try {
-        if (!apiKey) {
-          speak("Translation requires your free Gemini API key.");
-        } else {
-          const result = await askGemini(
-            `You are assisting a blind user. Read any text in this image and translate it into ${lang}. First state the original language briefly, then speak the translated text clearly. If no text is found, say so in ${lang}. No markdown.`,
-            1024
-          );
-          speak(result);
-        }
-      } catch (e) {
-        speak("Translation failed. " + e.message);
-      } finally {
-        isBusy = false;
-      }
-    }
-
-    async function runDescribeMode() {
-      setWalkingMode(false);
-      if (isBusy) return;
-      isBusy = true;
-      modeLabel.textContent = "Identify Surroundings";
-      outputText.textContent = "Identifying objects...";
-      beep(520, 0.06);
-
-      try {
-        if (!apiKey) {
-          const offlineRes = await runOfflineDetect();
-          speak(offlineRes);
-        } else {
-          const result = await askGemini(
-            "You are assisting a blind user. Describe the main objects, people, doorways, or hazards in front of them in 2 short, practical sentences using spatial directions (left, center, right, near, far). No markdown.",
-            800
-          );
-          speak(result);
-        }
-      } catch (e) {
-        speak("Identification failed. " + e.message);
-      } finally {
-        isBusy = false;
-      }
-    }
-
-    function setWalkingMode(enable) {
-      walkingMode = enable;
-      btnWalk.textContent = enable ? "Walk Mode: ON" : "Walk Mode: OFF";
-      btnWalk.classList.toggle("active-mode", enable);
-
-      if (walkTimer) {
-        clearInterval(walkTimer);
-        walkTimer = null;
+    function startVoiceCommand() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        speak("Voice recognition is not supported in this browser. Use the large buttons or type your question.");
+        return;
       }
 
-      if (enable) {
-        modeLabel.textContent = "Walking Navigation";
-        speak("Walking mode active. Scanning ahead every 4 seconds. Tap screen or say stop to pause.", false);
-        walkTimer = setInterval(walkingScanStep, 4200);
-      } else {
-        modeLabel.textContent = "Standby";
-      }
-    }
-
-    async function walkingScanStep() {
-      if (!walkingMode || isBusy || isSpeaking) return;
-      isBusy = true;
-      try {
-        let alertMsg = "";
-        if (!apiKey) {
-          alertMsg = await runOfflineDetect();
-        } else {
-          alertMsg = await askGemini(
-            "Blind walking assistant: reply in UNDER 12 words. Mention ONLY immediate obstacles, stairs, vehicles, people, poles, or doorways in the path with direction (left, ahead, right). If path is clear, say 'Clear ahead.' No markdown.",
-            512
-          );
-        }
-
-        if (alertMsg && alertMsg !== lastWalkAlert) {
-          lastWalkAlert = alertMsg;
-          if (!alertMsg.toLowerCase().includes("clear")) {
-            vibrate([120, 60, 120]);
-            beep(320, 0.12, "triangle");
-          }
-          speak(alertMsg, false);
-        }
-      } catch (e) {
-        // Silent retry on next tick
-      } finally {
-        isBusy = false;
-      }
-    }
-
-    // --- VOICE COMMAND ROUTER ---
-    function handleVoiceCommand(cmd) {
-      if (cmd.includes("stop") || cmd.includes("pause") || cmd.includes("quiet") || cmd.includes("cancel")) {
-        setWalkingMode(false);
-        speak("Stopped.", true);
-      } else if (cmd.includes("walk") || cmd.includes("navigate") || cmd.includes("obstacle")) {
-        setWalkingMode(true);
-      } else if (cmd.includes("translate")) {
-        const match = cmd.match(/translate(?:\s+(?:to|into|in))?\s+([a-z]+)/i);
-        const lang = match && match[1] ? match[1][0].toUpperCase() + match[1].slice(1) : "English";
-        runTranslateMode(lang);
-      } else if (cmd.includes("read") || cmd.includes("text") || cmd.includes("say")) {
-        runReadMode();
-      } else if (cmd.includes("describe") || cmd.includes("identify") || cmd.includes("look") || cmd.includes("front") || cmd.includes("ahead") || cmd.includes("object")) {
-        runDescribeMode();
-      } else if (cmd.includes("repeat") || cmd.includes("again")) {
-        speak(lastSpoken || "Nothing to repeat yet.");
-      } else if (cmd.includes("help") || cmd.includes("command")) {
-        speak("Say Read to read text, Translate to Hindi or English, Describe to identify objects, Walk for obstacle alerts, or Stop to pause.");
-      } else {
-        speak("Command not recognized. Say Read, Translate, Describe, Walk, or Stop.");
-      }
-    }
-
-    // --- INTERACTION EVENTS ---
-    async function bootstrapApp() {
-      if (!started) {
-        const camOk = await initCamera();
-        if (!camOk) return;
-        started = true;
-        if (!apiKey && window.cocoSsd) {
-          cocoSsd.load().then(m => { localModel = m; });
-        }
-        speak("Sparshova v3 ready. Say Read, Translate, Describe, or Walk.");
-      } else {
-        if (walkingMode) {
-          setWalkingMode(false);
-          speak("Walking paused. What would you like to do?");
-        } else {
-          window.speechSynthesis.cancel();
-          isSpeaking = false;
-          startListening();
-        }
-      }
-    }
-
-    tapSurface.addEventListener("click", bootstrapApp);
-    tapSurface.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") bootstrapApp();
-    });
-
-    document.getElementById("reset-key-btn").addEventListener("click", (e) => {
-      e.stopPropagation();
-      setWalkingMode(false);
       window.speechSynthesis.cancel();
-      apiKeyInput.value = apiKey;
-      setupModal.classList.remove("hidden");
+      const rec = new SpeechRec();
+      rec.lang = langSelect.options[langSelect.selectedIndex]?.dataset?.bcp || "en-US";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+
+      voiceCmdBtn.classList.add("listening");
+      voiceCmdBtn.textContent = "Listening...";
+      playTone(620, 0.1);
+
+      rec.onresult = (event) => {
+        const transcript = event.results[0][0].transcript.trim();
+        const cmd = transcript.toLowerCase();
+
+        for (const opt of langSelect.options) {
+          if (cmd.includes(opt.value.toLowerCase())) {
+            langSelect.value = opt.value;
+          }
+        }
+
+        if (cmd.includes("start walk") || cmd.includes("auto walk") || cmd.includes("help me walk")) {
+          toggleAutoWalk(true);
+        } else if (cmd.includes("stop") || cmd.includes("pause")) {
+          toggleAutoWalk(false);
+        } else if (cmd.includes("read")) {
+          if (autoWalkActive) toggleAutoWalk(false);
+          currentMode = "read";
+          updateModeButtons();
+          runScan("read");
+        } else if (cmd.includes("translate")) {
+          if (autoWalkActive) toggleAutoWalk(false);
+          currentMode = "translate";
+          updateModeButtons();
+          runScan("translate");
+        } else if (cmd.includes("describe") || cmd.includes("identify") || cmd.includes("what is around")) {
+          if (autoWalkActive) toggleAutoWalk(false);
+          currentMode = "describe";
+          updateModeButtons();
+          runScan("describe");
+        } else if (cmd.includes("repeat")) {
+          speak(lastSpoken || "Nothing has been scanned yet.");
+        } else {
+          if (autoWalkActive) toggleAutoWalk(false);
+          questionInput.value = transcript;
+          runScan("ask", transcript);
+        }
+      };
+
+      rec.onerror = () => {
+        speak("I didn't catch that. Tap Voice Command and speak again.");
+      };
+
+      rec.onend = () => {
+        voiceCmdBtn.classList.remove("listening");
+        voiceCmdBtn.textContent = "Voice Command";
+      };
+
+      rec.start();
+    }
+
+    document.getElementById("enableCamBtn").addEventListener("click", () => startCamera());
+    autoWalkBtn.addEventListener("click", () => toggleAutoWalk());
+    voiceCmdBtn.addEventListener("click", () => startVoiceCommand());
+    document.getElementById("scanNowBtn").addEventListener("click", () => {
+      const q = questionInput.value.trim();
+      runScan(q ? "ask" : currentMode, q);
     });
 
-    document.getElementById("btn-read").addEventListener("click", (e) => { e.stopPropagation(); if (!started) initCamera().then(() => { started = true; runReadMode(); }); else runReadMode(); });
-    document.getElementById("btn-translate").addEventListener("click", (e) => { e.stopPropagation(); if (!started) initCamera().then(() => { started = true; runTranslateMode(); }); else runTranslateMode(); });
-    document.getElementById("btn-describe").addEventListener("click", (e) => { e.stopPropagation(); if (!started) initCamera().then(() => { started = true; runDescribeMode(); }); else runDescribeMode(); });
-    btnWalk.addEventListener("click", (e) => { e.stopPropagation(); if (!started) initCamera().then(() => { started = true; setWalkingMode(!walkingMode); }); else setWalkingMode(!walkingMode); });
-
-    document.getElementById("save-key-btn").addEventListener("click", () => {
-      const val = apiKeyInput.value.trim();
-      if (val) {
-        apiKey = val;
-        localStorage.setItem("gemini_api_key", val);
-      }
-      setupModal.classList.add("hidden");
-      bootstrapApp();
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (autoWalkActive && btn.dataset.mode !== "walk") toggleAutoWalk(false);
+        currentMode = btn.dataset.mode;
+        updateModeButtons();
+        runScan(currentMode);
+      });
     });
 
-    document.getElementById("offline-btn").addEventListener("click", () => {
-      setupModal.classList.add("hidden");
-      bootstrapApp();
+    document.getElementById("repeatBtn").addEventListener("click", () => speak(lastSpoken));
+    document.getElementById("stopSpeechBtn").addEventListener("click", () => window.speechSynthesis.cancel());
+    document.getElementById("switchCamBtn").addEventListener("click", () => {
+      facingMode = facingMode === "environment" ? "user" : "environment";
+      startCamera();
     });
 
-    // Save battery when phone screen turns off or app goes to background
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden && walkingMode) {
-        setWalkingMode(false);
+    document.getElementById("fileInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        uploadedBase64 = dataUrl.split(",")[1];
+        video.style.display = "none";
+        fallbackPreview.src = dataUrl;
+        fallbackPreview.style.display = "block";
+        camOverlay.classList.add("hidden");
+        runScan();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (document.activeElement === questionInput || document.activeElement === apiKeyInput) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        runScan();
+      } else if (e.key.toLowerCase() === "w") {
+        toggleAutoWalk();
+      } else if (e.key.toLowerCase() === "v") {
+        startVoiceCommand();
       }
     });
   </script>
