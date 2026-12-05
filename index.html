@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Sparshova — Voice-Assisted Vision & Walk Guide</title>
+  <title>Sparshova — Tap & Voice Vision Guide</title>
   <style>
     :root {
       --bg: #000000;
@@ -13,6 +13,7 @@
       --accent-dark: #000000;
       --danger: #ff453a;
       --success: #32d74b;
+      --voice: #64d2ff;
       --text: #ffffff;
       --muted: #d1d1d6;
     }
@@ -30,6 +31,7 @@
       line-height: 1.4;
       padding: 12px;
       max-width: 680px;
+      min-height: 100vh;
     }
 
     header {
@@ -71,6 +73,36 @@
       color: #000000;
     }
 
+    .status-pill.listening {
+      background: var(--voice);
+      border-color: var(--voice);
+      color: #000000;
+    }
+
+    .tap-banner {
+      margin-top: 12px;
+      background: var(--accent);
+      color: var(--accent-dark);
+      border-radius: 16px;
+      padding: 18px 14px;
+      text-align: center;
+      font-size: 1.18rem;
+      font-weight: 900;
+      border: 3px solid var(--accent);
+    }
+
+    .tap-banner.listening {
+      background: var(--voice);
+      border-color: var(--voice);
+      color: #000000;
+    }
+
+    .tap-banner.walking {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+
     .api-bar {
       margin-top: 12px;
       background: var(--surface);
@@ -96,15 +128,36 @@
       gap: 8px;
     }
 
-    .api-input-row input {
-      flex: 1;
+    input[type="text"], input[type="password"], select {
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 12px;
+      border: 2px solid var(--accent);
+      background: var(--surface-2);
+      color: var(--text);
       padding: 10px 12px;
-      font-size: 0.95rem;
     }
 
-    .api-input-row button {
-      padding: 10px 14px;
+    .api-input-row input {
+      flex: 1;
+    }
+
+    button {
+      font-family: inherit;
       font-size: 0.95rem;
+      font-weight: 800;
+      border-radius: 12px;
+      border: 2px solid var(--accent);
+      padding: 10px 14px;
+      cursor: pointer;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: var(--accent-dark);
     }
 
     .camera-card {
@@ -114,7 +167,7 @@
       border: 3px solid var(--accent);
       border-radius: 16px;
       overflow: hidden;
-      min-height: 220px;
+      min-height: 210px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -122,7 +175,7 @@
 
     video, #fallbackPreview {
       width: 100%;
-      max-height: 280px;
+      max-height: 260px;
       object-fit: cover;
       display: block;
       background: #000000;
@@ -132,30 +185,13 @@
       display: none;
     }
 
-    .cam-overlay-msg {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 16px;
-      background: rgba(0, 0, 0, 0.84);
-      gap: 10px;
-    }
-
-    .cam-overlay-msg.hidden {
-      display: none;
-    }
-
     .output-box {
       margin-top: 12px;
       background: var(--surface);
       border: 3px solid var(--text);
       border-radius: 16px;
       padding: 14px;
-      min-height: 94px;
+      min-height: 96px;
     }
 
     .output-box.hazard {
@@ -179,94 +215,6 @@
       color: var(--text);
     }
 
-    .primary-controls {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 12px;
-    }
-
-    button, select, input[type="text"], input[type="password"] {
-      font-family: inherit;
-      font-size: 1.05rem;
-      font-weight: 800;
-      border-radius: 14px;
-      border: 3px solid var(--accent);
-      padding: 15px 12px;
-      cursor: pointer;
-    }
-
-    input[type="text"], input[type="password"] {
-      cursor: text;
-      background: var(--surface-2);
-      color: var(--text);
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: var(--accent-dark);
-    }
-
-    .btn-primary.active-walk {
-      background: var(--danger);
-      border-color: var(--danger);
-      color: #ffffff;
-    }
-
-    .btn-secondary {
-      background: var(--surface-2);
-      color: var(--text);
-    }
-
-    .btn-voice {
-      background: #14284b;
-      border-color: #64d2ff;
-      color: #ffffff;
-    }
-
-    .btn-voice.listening {
-      background: var(--success);
-      border-color: var(--success);
-      color: #000000;
-    }
-
-    button:active {
-      transform: scale(0.98);
-    }
-
-    .modes-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 12px;
-    }
-
-    .mode-btn {
-      background: var(--surface);
-      color: var(--text);
-      text-align: left;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .mode-btn.selected {
-      background: var(--accent);
-      color: #000000;
-    }
-
-    .mode-title {
-      font-size: 1.12rem;
-      font-weight: 900;
-    }
-
-    .mode-desc {
-      font-size: 0.85rem;
-      font-weight: 600;
-      opacity: 0.9;
-    }
-
     .settings-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -286,33 +234,18 @@
       color: var(--accent);
     }
 
-    select {
+    .voice-hint {
+      margin-top: 12px;
       background: var(--surface);
-      color: var(--text);
+      border: 1px solid #3a3a3c;
+      border-radius: 14px;
       padding: 12px;
-      width: 100%;
+      font-size: 0.9rem;
+      color: var(--muted);
     }
 
-    .ask-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 12px;
-    }
-
-    .ask-row input {
-      flex: 1;
-    }
-
-    .utility-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 8px;
-      margin-top: 12px;
-    }
-
-    .utility-row button {
-      padding: 12px 8px;
-      font-size: 0.95rem;
+    .voice-hint strong {
+      color: var(--voice);
     }
 
     .sr-only {
@@ -328,74 +261,41 @@
   <header>
     <div>
       <h1>Sparshova</h1>
-      <p class="subtitle">Voice-Assisted Vision &amp; Walk Guide</p>
+      <p class="subtitle">Tap Anywhere &amp; Speak — Hands-Free Guide</p>
     </div>
-    <div id="statusBadge" class="status-pill" aria-live="polite">Ready</div>
+    <div id="statusBadge" class="status-pill" aria-live="polite">Tap Screen</div>
   </header>
 
   <main>
+    <div id="tapBanner" class="tap-banner" role="button" tabindex="0" aria-label="Tap anywhere on the screen to start camera and speak a voice command">
+      TAP ANYWHERE ON SCREEN TO SPEAK
+    </div>
+
     <section id="apiSection" class="api-bar" aria-label="Gemini API Key Setup">
       <div class="api-bar-header">
-        <span id="apiStatusText">Step 1: Paste Free Google AI Studio API Key</span>
-        <button type="button" id="toggleKeyBtn" class="btn-secondary" style="padding:4px 10px; font-size:0.8rem; display:none;">Change Key</button>
+        <span id="apiStatusText">API Key Setup (Saved in Browser)</span>
+        <button type="button" id="toggleKeyBtn" style="padding:4px 10px; font-size:0.8rem; display:none;">Change Key</button>
       </div>
       <div id="apiInputRow" class="api-input-row">
-        <input type="password" id="apiKeyInput" placeholder="AIzaSy..." aria-label="Paste Gemini API Key" />
-        <button type="button" id="saveKeyBtn" class="btn-primary">Save Key</button>
+        <input type="password" id="apiKeyInput" placeholder="Paste Google AI Studio key (AIzaSy...)" aria-label="Paste Gemini API Key" />
+        <button type="button" id="saveKeyBtn" class="btn-accent">Save</button>
       </div>
     </section>
 
     <section class="camera-card" aria-label="Camera viewfinder">
       <video id="video" autoplay playsinline muted></video>
       <img id="fallbackPreview" alt="Captured frame preview" />
-      <div id="camOverlay" class="cam-overlay-msg">
-        <p id="camMsg" style="margin:0; font-weight:700;">Tap Start Auto-Walk or Scan Now to activate camera and voice guidance.</p>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
-          <button type="button" class="btn-primary" id="enableCamBtn">Enable Camera</button>
-          <label for="fileInput" class="btn-secondary" style="padding:14px; border:3px solid var(--accent); border-radius:14px; cursor:pointer; color:#fff;">
-            Upload / Take Photo
-          </label>
-          <input id="fileInput" type="file" accept="image/*" capture="environment" class="sr-only" />
-        </div>
-      </div>
+      <input id="fileInput" type="file" accept="image/*" capture="environment" class="sr-only" />
     </section>
 
     <section id="outputBox" class="output-box" aria-live="assertive" aria-atomic="true">
       <div class="output-label" id="modeLabel">Voice Output</div>
-      <p id="spokenText">Welcome to Sparshova. Save your free Gemini API key once above, then tap Start Auto-Walk or Voice Command.</p>
+      <p id="spokenText">Tap anywhere on the screen to activate Sparshova and give a voice command, such as start walk, identify, read, or translate to Hindi.</p>
     </section>
 
-    <section class="primary-controls" aria-label="Main actions">
-      <button type="button" id="autoWalkBtn" class="btn-primary" aria-pressed="false">
-        Start Auto-Walk
-      </button>
-      <button type="button" id="voiceCmdBtn" class="btn-voice" aria-pressed="false">
-        Voice Command
-      </button>
-    </section>
-
-    <section class="modes-grid" aria-label="Scan modes">
-      <button type="button" class="mode-btn selected" data-mode="walk">
-        <span class="mode-title">Walk &amp; Obstacles</span>
-        <span class="mode-desc">Hazards, steps, directions</span>
-      </button>
-      <button type="button" class="mode-btn" data-mode="read">
-        <span class="mode-title">Read Text</span>
-        <span class="mode-desc">Signs, labels, handwriting</span>
-      </button>
-      <button type="button" class="mode-btn" data-mode="describe">
-        <span class="mode-title">Identify Objects</span>
-        <span class="mode-desc">Items &amp; room layout</span>
-      </button>
-      <button type="button" class="mode-btn" data-mode="translate">
-        <span class="mode-title">Translate Text</span>
-        <span class="mode-desc">Reads in chosen language</span>
-      </button>
-    </section>
-
-    <section class="settings-row" aria-label="Language and speed">
+    <section class="settings-row" aria-label="Language and speech speed">
       <div class="field-group">
-        <label for="langSelect">Output Language</label>
+        <label for="langSelect">Voice &amp; Translation Language</label>
         <select id="langSelect">
           <option value="English" data-bcp="en-US">English</option>
           <option value="Hindi" data-bcp="hi-IN">Hindi (हिन्दी)</option>
@@ -422,15 +322,8 @@
       </div>
     </section>
 
-    <section class="ask-row" aria-label="Ask a question about camera view">
-      <input type="text" id="questionInput" placeholder="Ask anything about what's ahead..." aria-label="Ask anything about what is ahead" />
-      <button type="button" id="scanNowBtn" class="btn-primary">Scan Now</button>
-    </section>
-
-    <section class="utility-row" aria-label="Audio and camera utilities">
-      <button type="button" id="repeatBtn" class="btn-secondary">Repeat</button>
-      <button type="button" id="stopSpeechBtn" class="btn-secondary">Mute Voice</button>
-      <button type="button" id="switchCamBtn" class="btn-secondary">Flip Cam</button>
+    <section class="voice-hint" aria-label="Voice commands guide">
+      <strong>Say any command after tapping:</strong> "Start walk" · "Stop" · "Identify" · "Read" · "Translate to Telugu" · "Repeat" · or ask any question like "What is in front of me?"
     </section>
   </main>
 
@@ -447,17 +340,13 @@
 
     const video = document.getElementById("video");
     const fallbackPreview = document.getElementById("fallbackPreview");
-    const camOverlay = document.getElementById("camOverlay");
-    const camMsg = document.getElementById("camMsg");
     const statusBadge = document.getElementById("statusBadge");
+    const tapBanner = document.getElementById("tapBanner");
     const spokenText = document.getElementById("spokenText");
     const outputBox = document.getElementById("outputBox");
     const modeLabel = document.getElementById("modeLabel");
-    const autoWalkBtn = document.getElementById("autoWalkBtn");
-    const voiceCmdBtn = document.getElementById("voiceCmdBtn");
     const langSelect = document.getElementById("langSelect");
     const speedSelect = document.getElementById("speedSelect");
-    const questionInput = document.getElementById("questionInput");
     const canvas = document.getElementById("captureCanvas");
 
     const apiKeyInput = document.getElementById("apiKeyInput");
@@ -472,10 +361,13 @@
     let autoWalkActive = false;
     let autoWalkTimer = null;
     let isScanning = false;
+    let isListening = false;
+    let hasActivatedOnce = false;
     let lastSpoken = "";
     let uploadedBase64 = null;
     let audioCtx = null;
     let lastThumb = null;
+    let recognition = null;
 
     function getApiKey() {
       const urlKey = new URLSearchParams(window.location.search).get("key");
@@ -496,13 +388,14 @@
         apiInputRow.style.display = "none";
         toggleKeyBtn.style.display = "inline-block";
       } else {
-        apiStatusText.textContent = "Step 1: Paste Free Google AI Studio API Key";
+        apiStatusText.textContent = "Paste Free Google AI Studio API Key";
         apiInputRow.style.display = "flex";
         toggleKeyBtn.style.display = "none";
       }
     }
 
-    saveKeyBtn.addEventListener("click", () => {
+    saveKeyBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
       const val = apiKeyInput.value.trim();
       if (!val) {
         speak("Please paste a valid Gemini API key first.");
@@ -511,15 +404,40 @@
       localStorage.setItem("sparshova_gemini_key", val);
       apiKeyInput.value = "";
       refreshApiUI();
-      speak("API key saved. Tap Start Auto-Walk or Scan Now to begin.");
+      speak("API key saved. Tap anywhere on the screen and give a voice command.");
     });
 
-    toggleKeyBtn.addEventListener("click", () => {
+    toggleKeyBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
       const isHidden = apiInputRow.style.display === "none";
       apiInputRow.style.display = isHidden ? "flex" : "none";
     });
 
     refreshApiUI();
+
+    function updateUIState() {
+      if (isListening) {
+        statusBadge.textContent = "Listening";
+        statusBadge.className = "status-pill listening";
+        tapBanner.textContent = "LISTENING... SPEAK YOUR COMMAND";
+        tapBanner.className = "tap-banner listening";
+      } else if (autoWalkActive) {
+        statusBadge.textContent = "Auto-Walk";
+        statusBadge.className = "status-pill live";
+        tapBanner.textContent = "AUTO-WALK ACTIVE • TAP ANYWHERE TO SPEAK";
+        tapBanner.className = "tap-banner walking";
+      } else if (stream) {
+        statusBadge.textContent = "Cam Active";
+        statusBadge.className = "status-pill live";
+        tapBanner.textContent = "TAP ANYWHERE ON SCREEN TO SPEAK";
+        tapBanner.className = "tap-banner";
+      } else {
+        statusBadge.textContent = "Tap Screen";
+        statusBadge.className = "status-pill";
+        tapBanner.textContent = "TAP ANYWHERE ON SCREEN TO ACTIVATE & SPEAK";
+        tapBanner.className = "tap-banner";
+      }
+    }
 
     function playTone(freq = 520, duration = 0.09, type = "sine") {
       try {
@@ -544,18 +462,28 @@
       if (navigator.vibrate) navigator.vibrate([180, 80, 180]);
     }
 
-    function speak(text, force = true, rateOverride = null) {
-      if (!text) return;
+    function speak(text, force = true, rateOverride = null, onDone = null) {
+      if (!text) {
+        if (onDone) onDone();
+        return;
+      }
       lastSpoken = text;
       spokenText.textContent = text;
 
-      if (!("speechSynthesis" in window)) return;
+      if (!("speechSynthesis" in window)) {
+        if (onDone) onDone();
+        return;
+      }
       if (force) window.speechSynthesis.cancel();
 
       const utter = new SpeechSynthesisUtterance(text);
       const selectedOpt = langSelect.options[langSelect.selectedIndex];
       utter.lang = selectedOpt?.dataset?.bcp || "en-US";
       utter.rate = rateOverride || parseFloat(speedSelect.value) || 1.0;
+      if (onDone) {
+        utter.onend = onDone;
+        utter.onerror = onDone;
+      }
       window.speechSynthesis.speak(utter);
     }
 
@@ -579,15 +507,10 @@
 
         video.srcObject = stream;
         await video.play();
-        camOverlay.classList.add("hidden");
-        statusBadge.textContent = autoWalkActive ? "Auto-Walk ON" : "Camera Live";
-        statusBadge.classList.add("live");
+        updateUIState();
         return true;
       } catch (err) {
-        camOverlay.classList.remove("hidden");
-        camMsg.textContent = "Camera blocked or unavailable. Tap Upload / Take Photo below to scan.";
-        statusBadge.textContent = "Photo Mode";
-        statusBadge.classList.remove("live");
+        updateUIState();
         return false;
       }
     }
@@ -707,7 +630,7 @@ Do not use markdown, asterisks, or bullet points.`
       if (!autoWalkActive) return;
       autoWalkTimer = setTimeout(async () => {
         if (!autoWalkActive) return;
-        if (window.speechSynthesis.speaking) {
+        if (window.speechSynthesis.speaking || isListening) {
           scheduleNextWalkScan(250);
           return;
         }
@@ -723,14 +646,14 @@ Do not use markdown, asterisks, or bullet points.`
 
       if (!apiKey) {
         apiInputRow.style.display = "flex";
-        speak("Please paste your free Google AI Studio API key at the top first.");
+        speak("Please paste your free Google AI Studio API key first.");
         return;
       }
 
       if (!stream && !uploadedBase64) {
         const ok = await startCamera();
         if (!ok && !uploadedBase64) {
-          speak("Please allow camera access or tap Upload Photo to scan.");
+          speak("Camera access is blocked. Tap upload photo or allow camera permission.");
           return;
         }
         await new Promise(r => setTimeout(r, 250));
@@ -744,7 +667,6 @@ Do not use markdown, asterisks, or bullet points.`
       if (!imageBase64) return;
 
       isScanning = true;
-      statusBadge.textContent = autoWalkActive ? "Fast-Walk..." : "Scanning...";
       if (!autoWalkActive) playTone(540, 0.07);
 
       try {
@@ -753,7 +675,7 @@ Do not use markdown, asterisks, or bullet points.`
           imageBase64,
           activeMode,
           langSelect.value,
-          overrideQuestion || questionInput.value.trim()
+          overrideQuestion
         );
 
         const isDanger = /\b(danger|stop|stairs|step|curb|vehicle|car|bike|hole|wet|caution|warning|wall|obstacle|blocked)\b/i.test(resultText);
@@ -782,128 +704,139 @@ Do not use markdown, asterisks, or bullet points.`
         if (!autoWalkActive) speak(msg, true);
       } finally {
         isScanning = false;
-        statusBadge.textContent = autoWalkActive ? "Auto-Walk ON" : "Camera Live";
+        updateUIState();
       }
     }
 
-    function toggleAutoWalk(forceState = null) {
+    function toggleAutoWalk(forceState = null, announce = true) {
       autoWalkActive = forceState !== null ? forceState : !autoWalkActive;
 
       if (autoWalkActive) {
         currentMode = "walk";
-        updateModeButtons();
-        autoWalkBtn.textContent = "Stop Auto-Walk";
-        autoWalkBtn.classList.add("active-walk");
-        autoWalkBtn.setAttribute("aria-pressed", "true");
-        speak("Fast auto walk started.", true, 1.2);
-        scheduleNextWalkScan(300);
+        updateUIState();
+        if (announce) speak("Auto walk started.", true, 1.2);
+        scheduleNextWalkScan(350);
       } else {
         clearTimeout(autoWalkTimer);
         autoWalkTimer = null;
-        autoWalkBtn.textContent = "Start Auto-Walk";
-        autoWalkBtn.classList.remove("active-walk");
-        autoWalkBtn.setAttribute("aria-pressed", "false");
-        statusBadge.textContent = stream ? "Camera Live" : "Ready";
-        speak("Auto walk stopped.", true);
+        updateUIState();
+        if (announce) speak("Auto walk stopped.", true);
       }
     }
 
-    function updateModeButtons() {
-      document.querySelectorAll(".mode-btn").forEach(btn => {
-        btn.classList.toggle("selected", btn.dataset.mode === currentMode);
-      });
+    function handleSpokenCommand(transcript) {
+      const cmd = transcript.toLowerCase().trim();
+      spokenText.textContent = `Heard: "${transcript}"`;
+
+      for (const opt of langSelect.options) {
+        if (cmd.includes(opt.value.toLowerCase())) {
+          langSelect.value = opt.value;
+        }
+      }
+
+      if (cmd.includes("stop walk") || cmd === "stop" || cmd.includes("pause")) {
+        toggleAutoWalk(false, true);
+      } else if (cmd.includes("start walk") || cmd.includes("auto walk") || cmd.includes("walk")) {
+        toggleAutoWalk(true, true);
+      } else if (cmd.includes("read")) {
+        toggleAutoWalk(false, false);
+        currentMode = "read";
+        runScan("read");
+      } else if (cmd.includes("translate")) {
+        toggleAutoWalk(false, false);
+        currentMode = "translate";
+        runScan("translate");
+      } else if (cmd.includes("identify") || cmd.includes("describe") || cmd.includes("object") || cmd.includes("around")) {
+        toggleAutoWalk(false, false);
+        currentMode = "describe";
+        runScan("describe");
+      } else if (cmd.includes("repeat")) {
+        speak(lastSpoken || "Nothing spoken yet.");
+      } else if (cmd.includes("flip camera") || cmd.includes("switch camera")) {
+        facingMode = facingMode === "environment" ? "user" : "environment";
+        startCamera().then(() => speak("Camera flipped."));
+      } else {
+        toggleAutoWalk(false, false);
+        currentMode = "ask";
+        runScan("ask", transcript);
+      }
     }
 
-    function startVoiceCommand() {
+    function listenNow() {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) {
-        speak("Voice recognition is not supported in this browser. Use the large buttons or type your question.");
+        speak("Voice input is not supported in this browser. Tapping screen will run a scan.");
+        runScan();
         return;
       }
 
+      if (isListening && recognition) {
+        try { recognition.abort(); } catch (_) {}
+      }
+
       window.speechSynthesis.cancel();
+      clearTimeout(autoWalkTimer);
+
       const rec = new SpeechRec();
+      recognition = rec;
       rec.lang = langSelect.options[langSelect.selectedIndex]?.dataset?.bcp || "en-US";
       rec.interimResults = false;
       rec.maxAlternatives = 1;
 
-      voiceCmdBtn.classList.add("listening");
-      voiceCmdBtn.textContent = "Listening...";
-      playTone(620, 0.1);
+      isListening = true;
+      updateUIState();
+      playTone(640, 0.09);
 
       rec.onresult = (event) => {
         const transcript = event.results[0][0].transcript.trim();
-        const cmd = transcript.toLowerCase();
-
-        for (const opt of langSelect.options) {
-          if (cmd.includes(opt.value.toLowerCase())) {
-            langSelect.value = opt.value;
-          }
-        }
-
-        if (cmd.includes("start walk") || cmd.includes("auto walk") || cmd.includes("help me walk")) {
-          toggleAutoWalk(true);
-        } else if (cmd.includes("stop") || cmd.includes("pause")) {
-          toggleAutoWalk(false);
-        } else if (cmd.includes("read")) {
-          if (autoWalkActive) toggleAutoWalk(false);
-          currentMode = "read";
-          updateModeButtons();
-          runScan("read");
-        } else if (cmd.includes("translate")) {
-          if (autoWalkActive) toggleAutoWalk(false);
-          currentMode = "translate";
-          updateModeButtons();
-          runScan("translate");
-        } else if (cmd.includes("describe") || cmd.includes("identify") || cmd.includes("what is around")) {
-          if (autoWalkActive) toggleAutoWalk(false);
-          currentMode = "describe";
-          updateModeButtons();
-          runScan("describe");
-        } else if (cmd.includes("repeat")) {
-          speak(lastSpoken || "Nothing has been scanned yet.");
-        } else {
-          if (autoWalkActive) toggleAutoWalk(false);
-          questionInput.value = transcript;
-          runScan("ask", transcript);
-        }
+        isListening = false;
+        updateUIState();
+        handleSpokenCommand(transcript);
       };
 
       rec.onerror = () => {
-        speak("I didn't catch that. Tap Voice Command and speak again.");
+        isListening = false;
+        updateUIState();
+        speak("Did not catch that. Tap anywhere on the screen and speak again.", true, null, () => {
+          if (autoWalkActive) scheduleNextWalkScan(400);
+        });
       };
 
       rec.onend = () => {
-        voiceCmdBtn.classList.remove("listening");
-        voiceCmdBtn.textContent = "Voice Command";
+        if (isListening) {
+          isListening = false;
+          updateUIState();
+          if (autoWalkActive) scheduleNextWalkScan(400);
+        }
       };
 
-      rec.start();
+      try {
+        rec.start();
+      } catch (_) {
+        isListening = false;
+        updateUIState();
+      }
     }
 
-    document.getElementById("enableCamBtn").addEventListener("click", () => startCamera());
-    autoWalkBtn.addEventListener("click", () => toggleAutoWalk());
-    voiceCmdBtn.addEventListener("click", () => startVoiceCommand());
-    document.getElementById("scanNowBtn").addEventListener("click", () => {
-      const q = questionInput.value.trim();
-      runScan(q ? "ask" : currentMode, q);
-    });
+    async function activateOnScreenTap(e) {
+      if (e.target.closest("input, select, button, label")) return;
 
-    document.querySelectorAll(".mode-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        if (autoWalkActive && btn.dataset.mode !== "walk") toggleAutoWalk(false);
-        currentMode = btn.dataset.mode;
-        updateModeButtons();
-        runScan(currentMode);
-      });
-    });
+      if (!hasActivatedOnce) {
+        hasActivatedOnce = true;
+        await startCamera();
+        speak("Sparshova ready. Say start walk, identify, read, or translate.", true, null, () => {
+          listenNow();
+        });
+        return;
+      }
 
-    document.getElementById("repeatBtn").addEventListener("click", () => speak(lastSpoken));
-    document.getElementById("stopSpeechBtn").addEventListener("click", () => window.speechSynthesis.cancel());
-    document.getElementById("switchCamBtn").addEventListener("click", () => {
-      facingMode = facingMode === "environment" ? "user" : "environment";
-      startCamera();
-    });
+      if (!stream) {
+        await startCamera();
+      }
+      listenNow();
+    }
+
+    document.addEventListener("click", activateOnScreenTap);
 
     document.getElementById("fileInput").addEventListener("change", (e) => {
       const file = e.target.files?.[0];
@@ -915,21 +848,20 @@ Do not use markdown, asterisks, or bullet points.`
         video.style.display = "none";
         fallbackPreview.src = dataUrl;
         fallbackPreview.style.display = "block";
-        camOverlay.classList.add("hidden");
         runScan();
       };
       reader.readAsDataURL(file);
     });
 
     document.addEventListener("keydown", (e) => {
-      if (document.activeElement === questionInput || document.activeElement === apiKeyInput) return;
-      if (e.code === "Space") {
+      if (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "SELECT") return;
+      if (e.code === "Space" || e.key.toLowerCase() === "v") {
         e.preventDefault();
-        runScan();
+        listenNow();
       } else if (e.key.toLowerCase() === "w") {
         toggleAutoWalk();
-      } else if (e.key.toLowerCase() === "v") {
-        startVoiceCommand();
+      } else if (e.key.toLowerCase() === "s") {
+        toggleAutoWalk(false, true);
       }
     });
   </script>
